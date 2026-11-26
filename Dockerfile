@@ -17,6 +17,9 @@ RUN python -m pip install --no-cache-dir --force-reinstall --no-deps \
 WORKDIR /workspace/ycore-wan-worker
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# Fail the image build if Transformers/Diffusers cannot import the exact
+# AutoImageProcessor dependency that previously caused the worker to exit.
+RUN python -c "from transformers import AutoImageProcessor; from diffusers import DiffusionPipeline; print('worker imports OK', AutoImageProcessor.__name__, DiffusionPipeline.__name__)"
 COPY handler.py .
 
 CMD ["python", "-u", "handler.py"]

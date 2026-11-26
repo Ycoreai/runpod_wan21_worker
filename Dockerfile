@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # checks belong in the worker's runtime startup, not in this build step.
 RUN python -m pip install --no-cache-dir --force-reinstall --no-deps \
       --index-url https://download.pytorch.org/whl/cu128 torchvision==0.22.0 && \
-    python -c "import torch, torchvision; assert torch.__version__.startswith('2.7.0'), torch.__version__; assert torch.version.cuda == '12.8', torch.version.cuda; from torchvision.ops import nms; nms(torch.tensor([[0.,0.,1.,1.]]),torch.tensor([1.]),0.5); from transformers import AutoImageProcessor; from diffusers import WanPipeline; print('worker imports OK',torch.__version__,torchvision.__version__,torch.version.cuda,AutoImageProcessor.__name__,WanPipeline.__name__)"
+    python -c "import torch, torchvision, ftfy; assert torch.__version__.startswith('2.7.0'), torch.__version__; assert torch.version.cuda == '12.8', torch.version.cuda; from torchvision.ops import nms; nms(torch.tensor([[0.,0.,1.,1.]]),torch.tensor([1.]),0.5); from transformers import AutoImageProcessor; from diffusers import WanPipeline; print('worker imports OK',torch.__version__,torchvision.__version__,torch.version.cuda,AutoImageProcessor.__name__,WanPipeline.__name__,ftfy.__version__)"
 COPY handler.py .
 
 CMD ["python", "-u", "handler.py"]

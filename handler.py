@@ -15,6 +15,7 @@ from pathlib import Path
 
 import runpod
 import torch
+import ftfy  # diffusers 0.33.1 Wan prompt_clean refers to this optional dependency
 import imageio_ffmpeg
 from diffusers import WanPipeline
 from diffusers.utils import export_to_video

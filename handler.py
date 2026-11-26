@@ -15,6 +15,7 @@ from pathlib import Path
 
 import runpod
 import torch
+import imageio_ffmpeg
 from diffusers import DiffusionPipeline
 from diffusers.utils import export_to_video
 
@@ -84,7 +85,7 @@ def handler(event: dict) -> dict:
         raw_path = Path(temp_dir) / "raw.mp4"
         final_path = Path(temp_dir) / "scene.mp4"
         export_to_video(result.frames[0], str(raw_path), fps=16)
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_path), "-an",
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-i", str(raw_path), "-an",
                         "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(final_path)],
                        check=True, timeout=240)

@@ -7,9 +7,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     HF_HOME=/workspace/huggingface \
     PYTHONUNBUFFERED=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg git && \
-    rm -rf /var/lib/apt/lists/*
-
 WORKDIR /workspace/ycore-wan-worker
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

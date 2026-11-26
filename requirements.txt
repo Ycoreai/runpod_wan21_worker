@@ -1,8 +1,7 @@
 runpod>=1.7,<2
 diffusers==0.32.2
 transformers==4.46.3
-# Keep the worker's PyTorch 2.5.1 CUDA runtime compatible; newer Accelerate
-# releases require PyTorch 2.6+ and cause pip to replace the base CUDA build.
+# Keep Accelerate compatible with the pinned PyTorch 2.7 CUDA 12.8 base image.
 accelerate==1.2.1
 imageio>=2.36,<3
 imageio-ffmpeg>=0.5,<1

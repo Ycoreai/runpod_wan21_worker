@@ -27,6 +27,15 @@ PIPE = None
 def load_pipeline():
     global PIPE
     if PIPE is None:
+        if not torch.cuda.is_available():
+            raise RuntimeError("Wan worker requires a CUDA GPU, but CUDA is unavailable.")
+        capability = torch.cuda.get_device_capability(0)
+        # Probe an actual kernel on the assigned GPU. This catches CUDA images
+        # that build successfully but cannot execute on the scheduled device.
+        probe = (torch.ones(1, device="cuda") + 1).item()
+        if probe != 2.0:
+            raise RuntimeError(f"CUDA kernel smoke test failed on capability {capability}.")
+        print(f"CUDA worker ready: {torch.cuda.get_device_name(0)} capability={capability}", flush=True)
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         PIPE = DiffusionPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
         PIPE.to("cuda")

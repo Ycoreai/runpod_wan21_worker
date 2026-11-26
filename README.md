@@ -34,3 +34,11 @@ copy the reference's footage, script, people, logo or exact shot sequence.
 
 This worker is a deployable starter, not a deployed endpoint. The app will
 show a clear configuration error until a real video endpoint URL is added.
+
+## Fix for `torchvision::nms does not exist`
+
+The worker image pins TorchVision 0.20.1 to match the PyTorch 2.5.1 / CUDA
+12.4 base image and checks that the NMS operator imports during the Docker
+build. After this Dockerfile change, rebuild and deploy a **new worker image**
+in RunPod; restarting the old image will keep the same import error. PyTorch's
+official version matrix pairs PyTorch 2.5.1 with TorchVision 0.20.1.

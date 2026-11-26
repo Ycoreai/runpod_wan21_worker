@@ -13,6 +13,25 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+# RunPod's Serverless Hugging Face model-cache integration mounts cached
+# snapshots here. Configure this before importing Transformers/Diffusers so
+# every Hugging Face component uses the endpoint cache instead of downloading
+# the ~29 GB repository again inside a billable scene-generation job.
+RUNPOD_MODEL_CACHE = Path("/runpod-volume/huggingface-cache/hub")
+if RUNPOD_MODEL_CACHE.parent.parent.exists():
+    os.environ["HF_HOME"] = str(RUNPOD_MODEL_CACHE.parent)
+    os.environ["HF_HUB_CACHE"] = str(RUNPOD_MODEL_CACHE)
+    os.environ["TRANSFORMERS_CACHE"] = str(RUNPOD_MODEL_CACHE)
+else:
+    # Local container fallback. This worker intentionally does not download
+    # model weights at request time; pre-populate this directory before use.
+    local_cache = Path(os.getenv("HF_HUB_CACHE", "/workspace/huggingface/hub"))
+    os.environ["HF_HOME"] = str(local_cache.parent)
+    os.environ["HF_HUB_CACHE"] = str(local_cache)
+    os.environ["TRANSFORMERS_CACHE"] = str(local_cache)
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+
 import runpod
 import torch
 import ftfy  # diffusers 0.33.1 Wan prompt_clean refers to this optional dependency
@@ -23,6 +42,19 @@ from diffusers.utils import export_to_video
 
 MODEL_ID = os.getenv("WAN_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
 PIPE = None
+
+
+def _cached_model_snapshot() -> Path | None:
+    """Return the endpoint-cached snapshot, or None if it is not ready."""
+    cache = Path(os.environ["HF_HUB_CACHE"])
+    repo_cache = cache / ("models--" + MODEL_ID.replace("/", "--"))
+    snapshots = repo_cache / "snapshots"
+    if not snapshots.is_dir():
+        return None
+    for snapshot in sorted(snapshots.iterdir(), reverse=True):
+        if snapshot.is_dir() and (snapshot / "model_index.json").is_file():
+            return snapshot
+    return None
 
 
 def load_pipeline():
@@ -37,8 +69,20 @@ def load_pipeline():
         if probe != 2.0:
             raise RuntimeError(f"CUDA kernel smoke test failed on capability {capability}.")
         print(f"CUDA worker ready: {torch.cuda.get_device_name(0)} capability={capability}", flush=True)
+        snapshot = _cached_model_snapshot()
+        if snapshot is None:
+            raise RuntimeError(
+                f"Cached Wan model '{MODEL_ID}' is not available in "
+                f"{os.environ['HF_HUB_CACHE']}. Attach this Hugging Face model "
+                "in the RunPod endpoint Model setting and wait for endpoint "
+                "initialization to finish before submitting a generation job. "
+                "The worker will not download model weights during a paid job."
+            )
+        print(f"Using cached Wan model snapshot: {snapshot}", flush=True)
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-        PIPE = WanPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
+        PIPE = WanPipeline.from_pretrained(
+            str(snapshot), torch_dtype=dtype, local_files_only=True
+        )
         PIPE.to("cuda")
         PIPE.set_progress_bar_config(disable=True)
     return PIPE

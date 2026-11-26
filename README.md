@@ -7,25 +7,33 @@ adds titles and transitions, and exports the project at the selected size.
 
 ## Deploy
 
-1. Build this folder as a Linux AMD64 GPU image and push it to a private or
-   public container registry that your RunPod account can access.
-2. Create a RunPod Serverless endpoint from that image. Select a GPU with at
-   least 16 GB VRAM for practical headroom (Wan reports about 8.19 GB for its
-   1.3B model; Diffusers may need more). The current Diffusers model repository
-   is about 29 GB, so configure at least 45 GB of model/cache storage. Use a
-   persistent/network volume at `/workspace` if available, so the weights are
-   not repeatedly downloaded on cold starts.
-3. Open YCORE Video Studio → Settings and enter
-   `https://api.runpod.ai/v2/<your-new-endpoint-id>` in **RunPod video endpoint**.
-   Keep the existing image endpoint unchanged; this worker has its own ID.
-4. Restart YCORE Video Studio. In Auto Editor, enable **AI video clips ·
-   RunPod Wan 2.1**, choose/inspect any reference profile, then approve GPT-4o
-   planning and RunPod video generation at the app's prompts.
+1. Build this folder as a Linux AMD64 GPU image and push it to a container
+   registry that your RunPod account can access.
+2. Create or update the RunPod Serverless endpoint to use that image. Select a
+   GPU with at least 16 GB VRAM for practical headroom (Wan reports about
+   8.19 GB for its 1.3B model; Diffusers may need more).
+3. In the endpoint's **Model** setting, attach
+   `https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers:<revision>`.
+   RunPod's host-side model cache makes the snapshot available under
+   `/runpod-volume/huggingface-cache/hub`; wait for endpoint initialization
+   and model caching to finish before submitting a video job. This avoids
+   downloading the roughly 29 GB model inside a billable generation request.
+4. Open YCORE Video Studio → Settings and enter
+   `https://api.runpod.ai/v2/<endpoint-id>` in **RunPod video endpoint**.
+   Keep the existing image endpoint unchanged; the video worker has its own ID.
+5. In Auto Editor, enable **AI video clips · RunPod Wan 2.1**, choose/inspect
+   any reference profile, then approve GPT-4o planning and RunPod video
+   generation at the app's prompts.
+
+The handler is configured for offline model loading: if the cached snapshot is
+missing, it returns a clear setup error instead of silently downloading model
+weights during a paid scene job. For local container use, pre-populate
+`HF_HUB_CACHE` with this model before starting the worker.
 
 ## Cost and capability
 
-The first worker start may need to download the Wan model weights. Each scene
-generation is a paid GPU job. YCORE asks before it submits video jobs because
+The endpoint model cache may take time to initialize before workers become
+ready. Each scene generation is a paid GPU job. YCORE asks before it submits video jobs because
 the price depends on the GPU and endpoint configuration; it does not assume a
 fixed price. The model emits 480p moving clips; 1080p or vertical final export
 is scaled and cropped by the Studio's local FFmpeg pipeline. The analyzed

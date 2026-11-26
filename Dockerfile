@@ -5,6 +5,7 @@ FROM pytorch/pytorch:2.7.0-cuda12.8-cudnn9-runtime
 
 ENV DEBIAN_FRONTEND=noninteractive \
     HF_HOME=/workspace/huggingface \
+    HF_HUB_DISABLE_XET=1 \
     PYTHONUNBUFFERED=1
 
 WORKDIR /workspace/ycore-wan-worker

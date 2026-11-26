@@ -16,7 +16,7 @@ from pathlib import Path
 import runpod
 import torch
 import imageio_ffmpeg
-from diffusers import DiffusionPipeline
+from diffusers import WanPipeline
 from diffusers.utils import export_to_video
 
 
@@ -37,7 +37,7 @@ def load_pipeline():
             raise RuntimeError(f"CUDA kernel smoke test failed on capability {capability}.")
         print(f"CUDA worker ready: {torch.cuda.get_device_name(0)} capability={capability}", flush=True)
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-        PIPE = DiffusionPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
+        PIPE = WanPipeline.from_pretrained(MODEL_ID, torch_dtype=dtype)
         PIPE.to("cuda")
         PIPE.set_progress_bar_config(disable=True)
     return PIPE

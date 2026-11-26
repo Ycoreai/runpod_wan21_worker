@@ -1,0 +1,7 @@
+runpod>=1.7,<2
+diffusers>=0.32.2,<0.36
+transformers>=4.49,<5
+accelerate>=1.2,<2
+imageio>=2.36,<3
+imageio-ffmpeg>=0.5,<1
+safetensors>=0.4
